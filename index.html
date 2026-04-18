@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>✨ Ultimate CPU Scheduler | FCFS, SJF, RR, Priority, MLQ + Charts ✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        :root {
+            --bg-gradient-start: #f9f3e8;
+            --bg-gradient-end: #ffe6f0;
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --border-light: rgba(255,255,255,0.5);
+            --shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.15);
+            --btn-bg: #ffffffdd;
+            --btn-active: #4f46e5;
+            --table-header: #f1f5f9;
+            --gantt-bg: #fefce8;
+            --queue0-color: linear-gradient(135deg, #4f46e5, #7c3aed);
+            --queue1-color: linear-gradient(135deg, #059669, #10b981);
+        }
+
+        body.dark {
+            --bg-gradient-start: #0f172a;
+            --bg-gradient-end: #1e293b;
+            --card-bg: rgba(15, 25, 45, 0.94);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-light: rgba(255,255,255,0.1);
+            --shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.5);
+            --btn-bg: #334155;
+            --btn-active: #818cf8;
+            --table-header: #1e293b;
+            --gantt-bg: #0f172a;
+            --queue0-color: linear-gradient(135deg, #6366f1, #8b5cf6);
+            --queue1-color: linear-gradient(135deg, #059669, #34d399);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            min-height: 100vh;
+            padding: 1.5rem;
+            transition: background 0.3s ease;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 25% 40%, rgba(255, 180, 200, 0.15) 1.5%, transparent 2%),
+                              radial-gradient(circle at 75% 65%, rgba(120, 160, 255, 0.12) 1.2%, transparent 1.8%);
+            background-size: 50px 50px, 65px 65px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border-radius: 2rem;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-light);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            font-weight: 800;
+            background: linear-gradient(125deg, #4f46e5, #ec4899, #f97316);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 1.9rem;
+            letter-spacing: -0.3px;
+            animation: shimmer 3s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .alg-btn {
+            transition: all 0.25s ease;
+            border: none;
+            background: var(--btn-bg);
+            padding: 0.65rem 1.3rem;
+            border-radius: 2.5rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .alg-btn.active {
+            background: var(--btn-active);
+            color: white;
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.4);
+            transform: scale(1.02);
+        }
+
+        .alg-btn:hover:not(.active) {
+            transform: translateY(-2px);
+            background: rgba(255,255,255,0.5);
+        }
+
+        input, select {
+            background: var(--card-bg);
+            border: 1px solid #cbd5e180;
+            border-radius: 1.2rem;
+            padding: 0.6rem 1rem;
+            font-size: 0.85rem;
+            outline: none;
+            color: var(--text-primary);
+            transition: 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.2);
+        }
+
+        button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.3rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            transform: scale(0.96);
+            filter: brightness(1.05);
+        }
+
+        .gantt-block {
+            background: linear-gradient(145deg, #4f46e5, #6366f1);
+            color: white;
+            border-radius: 1rem;
+            padding: 0.6rem 0.9rem;
+            text-align: center;
+            font-weight: 600;
+            min-width: 75px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+
+        .gantt-block.queue0 {
+            background: var(--queue0-color);
+        }
+
+        .gantt-block.queue1 {
+            background: var(--queue1-color);
+        }
+
+        .queue-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .queue0-badge {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .queue1-badge {
+            background: #059669;
+            color: white;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        th {
+            background: var(--table-header);
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(8px);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            text-align: center;
+            transition: 0.2s;
+            border: 1px solid var(--border-light);
+        }
+
+        .theme-toggle {
+            background: var(--btn-bg);
+            border-radius: 3rem;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            min-height: 220px;
+        }
+
+        @media (max-width: 780px) {
+            body { padding: 1rem; }
+            .gantt-block { font-size: 0.7rem; min-width: 60px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Header -->
+    <div class="glass-card p-5 mb-6" style="padding: 1.5rem; margin-bottom: 1.8rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <i class="fas fa-microchip" style="font-size: 2rem; color: #4f46e5;"></i>
+                <h1>⚡ CPU Scheduling Visualizer ⚡</h1>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <div id="algorithmButtons" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button data-alg="fcfs" class="alg-btn active">FCFS</button>
+                    <button data-alg="sjf" class="alg-btn">SJF</button>
+                    <button data-alg="rr" class="alg-btn">Round Robin</button>
+                    <button data-alg="priority" class="alg-btn">Priority</button>
+                    <button data-alg="mlq" class="alg-btn">Multilevel Queue</button>
+                </div>
+                <div class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-sun" id="sunIcon"></i>
+                    <i class="fas fa-moon" id="moonIcon" style="display: none;"></i>
+                    <span id="themeText">Light</span>
+                </div>
+            </div>
+        </div>
+        <p class="mt-3" style="color: var(--text-secondary); font-weight: 500;">Interactive scheduling | Gantt chart | Performance metrics | Dynamic charts</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.5rem;">
+        <!-- LEFT PANEL -->
+        <div class="glass-card" style="padding: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1.2rem;">
+                <h2 style="font-size: 1.3rem; font-weight: 700; color: var(--text-primary);"><i class="fas fa-tasks"></i> Process Control</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button id="addProcessBtn" style="background: #10b981;"><i class="fas fa-plus"></i> Add</button>
+                    <button id="resetDefaultBtn" style="background: #475569;"><i class="fas fa-undo-alt"></i> Reset</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="processTable">
+                    <thead>
+                        <tr><th>Process</th><th>Arrival</th><th>Burst</th><th id="priorityHeader">Priority</th><th id="queueHeader">MLQ Queue</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="processTableBody"></tbody>
+                </table>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                <div id="rrQuantumDiv" style="display: none; align-items: center; gap: 0.6rem;">
+                    <label style="font-weight: 600;">⏱️ Time Quantum:</label>
+                    <input type="number" id="quantumInput" value="3" min="1" step="1" style="width: 85px;">
+                </div>
+                <button id="simulateBtn" style="background: #4f46e5; padding: 0.7rem 2rem;"><i class="fas fa-chart-simple"></i> Run Simulation</button>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: Charts -->
+        <div class="glass-card" style="padding: 1.5rem;">
+            <h2 style="font-weight: 700; color: var(--text-primary); margin-bottom: 1rem;"><i class="fas fa-chart-line"></i> Performance Analytics</h2>
+            <div class="chart-container">
+                <canvas id="metricsChart" style="max-height: 220px; width: 100%;"></canvas>
+            </div>
+            <div id="statsPanel" style="display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; margin-top: 1rem;"></div>
+        </div>
+    </div>
+
+    <!-- Gantt Chart & Results -->
+    <div class="glass-card mt-5" style="padding: 1.5rem; margin-top: 1.5rem;">
+        <h2 class="font-bold text-lg mb-3" style="color: var(--text-primary);"><i class="fas fa-chart-gantt"></i> Gantt Chart Timeline</h2>
+        <div id="ganttContainer" style="min-height: 110px; background: var(--gantt-bg); border-radius: 1.2rem; padding: 1rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; overflow-x: auto;"></div>
+        
+        <div class="table-wrapper">
+            <table id="resultTable">
+                <thead><tr><th>Process</th><th>Arrival</th><th>Burst</th><th>Completion</th><th>Turnaround</th><th>Waiting</th><th>Queue/Priority</th></tr></thead>
+                <tbody id="resultTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Default processes
+    let processes = [
+        { id: "P1", arrival: 0, burst: 6, priority: 2, queue: 0 },
+        { id: "P2", arrival: 1, burst: 4, priority: 1, queue: 0 },
+        { id: "P3", arrival: 2, burst: 2, priority: 3, queue: 1 },
+        { id: "P4", arrival: 3, burst: 5, priority: 2, queue: 1 },
+        { id: "P5", arrival: 4, burst: 3, priority: 1, queue: 0 }
+    ];
+    let currentAlgorithm = "fcfs";
+    let simulationResult = null;
+    let chartInstance = null;
+
+    // Theme handling
+    const themeToggle = document.getElementById('themeToggle');
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
+    const themeText = document.getElementById('themeText');
+    
+    function setTheme(theme) {
+        if (theme === 'dark') {
+            document.body.classList.add('dark');
+            sunIcon.style.display = 'none';
+            moonIcon.style.display = 'inline-block';
+            themeText.innerText = 'Dark';
+        } else {
+            document.body.classList.remove('dark');
+            sunIcon.style.display = 'inline-block';
+            moonIcon.style.display = 'none';
+            themeText.innerText = 'Light';
+        }
+        localStorage.setItem('theme', theme);
+        if (chartInstance) {
+            updateChartColors();
+        }
+    }
+
+    themeToggle.addEventListener('click', () => {
+        const isDark = document.body.classList.contains('dark');
+        setTheme(isDark ? 'light' : 'dark');
+    });
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    setTheme(savedTheme);
+
+    function renderProcessTable() {
+        const tbody = document.getElementById("processTableBody");
+        const priorityHeader = document.getElementById("priorityHeader");
+        const queueHeader = document.getElementById("queueHeader");
+        const isPriority = (currentAlgorithm === "priority");
+        const isMLQ = (currentAlgorithm === "mlq");
+        
+        priorityHeader.style.display = isPriority ? "table-cell" : "none";
+        queueHeader.style.display = isMLQ ? "table-cell" : "none";
+        
+        tbody.innerHTML = "";
+        processes.forEach((p, idx) => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = p.id;
+            row.insertCell(1).innerHTML = `<input type="number" class="arrivalInput" data-idx="${idx}" value="${p.arrival}" style="width:75px;" step="1">`;
+            row.insertCell(2).innerHTML = `<input type="number" class="burstInput" data-idx="${idx}" value="${p.burst}" style="width:75px;" step="1" min="1">`;
+            
+            let colIndex = 3;
+            if (isPriority) {
+                row.insertCell(colIndex).innerHTML = `<input type="number" class="priorityInput" data-idx="${idx}" value="${p.priority}" style="width:75px;" min="1">`;
+                colIndex++;
+            }
+            if (isMLQ) {
+                row.insertCell(colIndex).innerHTML = `<select class="queueSelect" data-idx="${idx}">
+                    <option value="0" ${p.queue==0?'selected':''}>Queue 0 (High Priority)</option>
+                    <option value="1" ${p.queue==1?'selected':''}>Queue 1 (Low Priority)</option>
+                </select>`;
+                colIndex++;
+            }
+            const actionCell = row.insertCell(colIndex);
+            const delBtn = document.createElement("button");
+            delBtn.innerText = "✖";
+            delBtn.style.background = "#ef4444";
+            delBtn.style.padding = "0.2rem 0.7rem";
+            delBtn.style.fontSize = "0.75rem";
+            delBtn.onclick = () => { processes.splice(idx,1); renderProcessTable(); runScheduling(); };
+            actionCell.appendChild(delBtn);
+        });
+        attachDynamicEvents();
+    }
+
+    function attachDynamicEvents() {
+        document.querySelectorAll(".arrivalInput").forEach(inp => {
+            inp.onchange = (e) => { let idx = inp.dataset.idx; processes[idx].arrival = Math.max(0, parseInt(inp.value) || 0); runScheduling(); };
+        });
+        document.querySelectorAll(".burstInput").forEach(inp => {
+            inp.onchange = (e) => { let idx = inp.dataset.idx; processes[idx].burst = Math.max(1, parseInt(inp.value) || 1); runScheduling(); };
+        });
+        document.querySelectorAll(".priorityInput").forEach(inp => {
+            inp.onchange = (e) => { let idx = inp.dataset.idx; processes[idx].priority = Math.max(1, parseInt(inp.value) || 1); runScheduling(); };
+        });
+        document.querySelectorAll(".queueSelect").forEach(sel => {
+            sel.onchange = (e) => { let idx = sel.dataset.idx; processes[idx].queue = parseInt(sel.value); runScheduling(); };
+        });
+    }
+
+    function setActiveAlgorithm(alg) {
+        currentAlgorithm = alg;
+        document.querySelectorAll("[data-alg]").forEach(btn => {
+            if(btn.dataset.alg === alg) btn.classList.add("active");
+            else btn.classList.remove("active");
+        });
+        const rrDiv = document.getElementById("rrQuantumDiv");
+        rrDiv.style.display = (alg === "rr") ? "flex" : "none";
+        renderProcessTable();
+        runScheduling();
+    }
+
+    // ==================== MULTILEVEL QUEUE ====================
+    function runMultilevelQueue(processesCopy) {
+        let processes = processesCopy.map(p => ({ 
+            ...p, 
+            remaining: p.burst, 
+            originalPriority: p.priority || 2,
+            queueType: p.queue,
+            completed: false
+        }));
+        
+        let time = 0;
+        let completedCount = 0;
+        let n = processes.length;
+        let gantt = [];
+        
+        let queue0 = [];
+        let queue1 = [];
+        let currentProcQ0 = null;
+        let rrQuantumLeft = 0;
+        const Q0_QUANTUM = 4;
+        
+        while (completedCount < n) {
+            // Add newly arrived processes
+            for (let p of processes) {
+                if (p.arrival <= time && !p.completed && !queue0.includes(p) && !queue1.includes(p) && currentProcQ0 !== p) {
+                    if (p.queueType === 0) {
+                        queue0.push(p);
+                        queue0.sort((a, b) => a.originalPriority - b.originalPriority);
+                    } else {
+                        queue1.push(p);
+                    }
+                }
+            }
+            
+            // Schedule from Queue 0 first (strict priority)
+            if (currentProcQ0 === null && queue0.length > 0) {
+                currentProcQ0 = queue0.shift();
+                rrQuantumLeft = Q0_QUANTUM;
+            }
+            
+            if (currentProcQ0 !== null) {
+                let execTime = Math.min(rrQuantumLeft, currentProcQ0.remaining);
+                let start = time;
+                let end = time + execTime;
+                gantt.push({ pid: currentProcQ0.id, start, end, queue: 0 });
+                time = end;
+                currentProcQ0.remaining -= execTime;
+                rrQuantumLeft -= execTime;
+                
+                if (currentProcQ0.remaining === 0) {
+                    currentProcQ0.completion = time;
+                    currentProcQ0.turnaround = currentProcQ0.completion - currentProcQ0.arrival;
+                    currentProcQ0.waiting = currentProcQ0.turnaround - currentProcQ0.burst;
+                    currentProcQ0.completed = true;
+                    completedCount++;
+                    currentProcQ0 = null;
+                } else if (rrQuantumLeft === 0) {
+                    queue0.push(currentProcQ0);
+                    queue0.sort((a, b) => a.originalPriority - b.originalPriority);
+                    currentProcQ0 = null;
+                }
+            } 
+            else if (queue1.length > 0) {
+                let p = queue1.shift();
+                let start = time;
+                let end = start + p.remaining;
+                gantt.push({ pid: p.id, start, end, queue: 1 });
+                time = end;
+                p.remaining = 0;
+                p.completion = time;
+                p.turnaround = p.completion - p.arrival;
+                p.waiting = p.turnaround - p.burst;
+                p.completed = true;
+                completedCount++;
+            } 
+            else {
+                time++;
+            }
+        }
+        
+        return { gantt, processes };
+    }
+
+    // Standard algorithms
+    function runStandardAlgorithm(algo, processesCopy, quantumVal) {
+        let gantt = [];
+        let currentTime = 0;
+        let completed = 0;
+        let n = processesCopy.length;
+        
+        if (algo === "fcfs") {
+            processesCopy.sort((a,b) => a.arrival - b.arrival);
+            for (let p of processesCopy) {
+                if (currentTime < p.arrival) currentTime = p.arrival;
+                let start = currentTime;
+                let end = start + p.burst;
+                gantt.push({ pid: p.id, start, end });
+                p.completion = end;
+                p.turnaround = p.completion - p.arrival;
+                p.waiting = p.turnaround - p.burst;
+                currentTime = end;
+            }
+        } 
+        else if (algo === "sjf") {
+            let remainingProcs = [...processesCopy];
+            while (completed < n) {
+                let available = remainingProcs.filter(p => p.arrival <= currentTime && !p.completed);
+                if (available.length === 0) { currentTime++; continue; }
+                available.sort((a,b) => a.burst - b.burst);
+                let p = available[0];
+                let start = currentTime;
+                let end = start + p.burst;
+                gantt.push({ pid: p.id, start, end });
+                p.completion = end;
+                p.turnaround = p.completion - p.arrival;
+                p.waiting = p.turnaround - p.burst;
+                p.completed = true;
+                currentTime = end;
+                completed++;
+            }
+        }
+        else if (algo === "rr") {
+            let queue = [];
+            let time = 0;
+            let remainingMap = new Map(processesCopy.map(p => [p.id, p.burst]));
+            let processObjMap = new Map(processesCopy.map(p => [p.id, p]));
+            let completedSet = new Set();
+            let ganttEvents = [];
+            let currentProc = null;
+            
+            while(completedSet.size < n) {
+                for(let p of processesCopy) {
+                    if(p.arrival <= time && !completedSet.has(p.id) && !queue.includes(p.id) && currentProc !== p.id) {
+                        queue.push(p.id);
+                    }
+                }
+                if(currentProc === null && queue.length) {
+                    currentProc = queue.shift();
+                }
+                if(currentProc) {
+                    let rem = remainingMap.get(currentProc);
+                    let exec = Math.min(quantumVal, rem);
+                    let start = time;
+                    let end = time + exec;
+                    ganttEvents.push({ pid: currentProc, start, end });
+                    time = end;
+                    let newRem = rem - exec;
+                    remainingMap.set(currentProc, newRem);
+                    if(newRem === 0) {
+                        let pObj = processObjMap.get(currentProc);
+                        pObj.completion = time;
+                        pObj.turnaround = pObj.completion - pObj.arrival;
+                        pObj.waiting = pObj.turnaround - pObj.burst;
+                        completedSet.add(currentProc);
+                        currentProc = null;
+                    } else {
+                        for(let p of processesCopy) {
+                            if(p.arrival <= time && !completedSet.has(p.id) && !queue.includes(p.id) && p.id !== currentProc) {
+                                queue.push(p.id);
+                            }
+                        }
+                        queue.push(currentProc);
+                        currentProc = null;
+                    }
+                } else {
+                    time++;
+                }
+            }
+            gantt = ganttEvents;
+        }
+        else if (algo === "priority") {
+            let remainingProcs = [...processesCopy];
+            let completedCount = 0;
+            let time = 0;
+            while(completedCount < n) {
+                let available = remainingProcs.filter(p => p.arrival <= time && !p.completed);
+                if(!available.length) { time++; continue; }
+                available.sort((a,b) => a.priority - b.priority);
+                let p = available[0];
+                let start = time;
+                let end = start + p.burst;
+                gantt.push({ pid: p.id, start, end });
+                p.completion = end;
+                p.turnaround = p.completion - p.arrival;
+                p.waiting = p.turnaround - p.burst;
+                p.completed = true;
+                time = end;
+                completedCount++;
+            }
+        }
+        return { gantt, processes: processesCopy };
+    }
+
+    function runScheduling() {
+        let processesCopy = processes.map(p => ({ 
+            ...p, 
+            remaining: p.burst, 
+            completion: 0, 
+            turnaround: 0, 
+            waiting: 0,
+            completed: false 
+        }));
+        
+        let algo = currentAlgorithm;
+        let result;
+        
+        if (algo === "mlq") {
+            result = runMultilevelQueue(processesCopy);
+        } else if (algo === "rr") {
+            let quantumVal = parseInt(document.getElementById("quantumInput").value) || 3;
+            result = runStandardAlgorithm("rr", processesCopy, quantumVal);
+        } else {
+            result = runStandardAlgorithm(algo, processesCopy, 0);
+        }
+        
+        let completedProcs = result.processes;
+        let gantt = result.gantt;
+        
+        let avgWT = 0, avgTAT = 0;
+        for(let p of completedProcs) { 
+            avgWT += p.waiting; 
+            avgTAT += p.turnaround; 
+        }
+        avgWT = (avgWT / completedProcs.length).toFixed(2);
+        avgTAT = (avgTAT / completedProcs.length).toFixed(2);
+        let maxCompletion = Math.max(...completedProcs.map(p=>p.completion), 0.001);
+        let throughput = (completedProcs.length / maxCompletion).toFixed(3);
+        
+        simulationResult = { gantt, processes: completedProcs, avgWT, avgTAT, throughput };
+        renderResults();
+        updateChart(completedProcs);
+    }
+
+    function updateChart(procs) {
+        const ctx = document.getElementById('metricsChart').getContext('2d');
+        
+        if (chartInstance) {
+            chartInstance.destroy();
+            chartInstance = null;
+        }
+        
+        const labels = procs.map(p => p.id);
+        const turnaroundData = procs.map(p => p.turnaround);
+        const waitingData = procs.map(p => p.waiting);
+        
+        const isDark = document.body.classList.contains('dark');
+        const textColor = isDark ? '#f1f5f9' : '#1e293b';
+        const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+        
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { 
+                        label: 'Turnaround Time', 
+                        data: turnaroundData, 
+                        backgroundColor: 'rgba(79, 70, 229, 0.8)', 
+                        borderRadius: 8,
+                        borderColor: '#4f46e5',
+                        borderWidth: 1
+                    },
+                    { 
+                        label: 'Waiting Time', 
+                        data: waitingData, 
+                        backgroundColor: 'rgba(236, 72, 153, 0.8)', 
+                        borderRadius: 8,
+                        borderColor: '#ec4899',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { 
+                    legend: { 
+                        position: 'top', 
+                        labels: { 
+                            color: textColor,
+                            font: { size: 12, weight: 'bold' }
+                        } 
+                    },
+                    tooltip: { 
+                        mode: 'index',
+                        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                        titleColor: textColor,
+                        bodyColor: textColor
+                    }
+                },
+                scales: { 
+                    y: { 
+                        title: { display: true, text: 'Time Units', color: textColor, font: { weight: 'bold' } }, 
+                        ticks: { color: textColor },
+                        grid: { color: gridColor }
+                    }, 
+                    x: { 
+                        ticks: { color: textColor, font: { weight: 'bold' } },
+                        grid: { color: gridColor }
+                    } 
+                }
+            }
+        });
+    }
+
+    function updateChartColors() {
+        if (simulationResult && simulationResult.processes) {
+            updateChart(simulationResult.processes);
+        }
+    }
+
+    function renderResults() {
+        if(!simulationResult) return;
+        const { gantt, processes, avgWT, avgTAT, throughput } = simulationResult;
+        const ganttDiv = document.getElementById("ganttContainer");
+        ganttDiv.innerHTML = "";
+        
+        if (gantt.length === 0) {
+            ganttDiv.innerHTML = "<div style='padding: 1rem; color: var(--text-secondary);'>No schedule generated</div>";
+        } else {
+            gantt.forEach(seg => {
+                const block = document.createElement("div");
+                block.className = `gantt-block ${seg.queue !== undefined ? (seg.queue === 0 ? 'queue0' : 'queue1') : ''}`;
+                block.innerHTML = `<strong>${seg.pid}</strong><br><span style="font-size:0.7rem;">${seg.start}-${seg.end}</span>`;
+                ganttDiv.appendChild(block);
+            });
+        }
+        
+        document.getElementById("statsPanel").innerHTML = `
+            <div class="stat-card"><i class="fas fa-hourglass-half"></i><br/>⏱️ Avg Waiting<br/><span class="font-bold text-xl" style="color: #4f46e5;">${avgWT}</span></div>
+            <div class="stat-card"><i class="fas fa-arrows-spin"></i><br/>🔄 Avg Turnaround<br/><span class="font-bold text-xl" style="color: #ec4899;">${avgTAT}</span></div>
+            <div class="stat-card"><i class="fas fa-rocket"></i><br/>📈 Throughput<br/><span class="font-bold text-xl" style="color: #10b981;">${throughput}</span></div>
+        `;
+        
+        const resultBody = document.getElementById("resultTableBody");
+        resultBody.innerHTML = "";
+        processes.sort((a,b)=>a.id.localeCompare(b.id));
+        for(let p of processes) {
+            let row = resultBody.insertRow();
+            row.insertCell(0).innerHTML = `<strong>${p.id}</strong>`;
+            row.insertCell(1).innerText = p.arrival;
+            row.insertCell(2).innerText = p.burst;
+            row.insertCell(3).innerText = p.completion ?? '-';
+            row.insertCell(4).innerText = p.turnaround ?? '-';
+            row.insertCell(5).innerText = p.waiting ?? '-';
+            let extra = "";
+            if(currentAlgorithm === "priority") extra = `Priority: ${p.priority}`;
+            else if(currentAlgorithm === "mlq") extra = p.queue === 0 ? '<span class="queue-badge queue0-badge">Queue 0 (High)</span>' : '<span class="queue-badge queue1-badge">Queue 1 (Low)</span>';
+            row.insertCell(6).innerHTML = extra || "-";
+        }
+    }
+
+    function resetToDefault() {
+        processes = [
+            { id: "P1", arrival: 0, burst: 6, priority: 2, queue: 0 },
+            { id: "P2", arrival: 1, burst: 4, priority: 1, queue: 0 },
+            { id: "P3", arrival: 2, burst: 2, priority: 3, queue: 1 },
+            { id: "P4", arrival: 3, burst: 5, priority: 2, queue: 1 },
+            { id: "P5", arrival: 4, burst: 3, priority: 1, queue: 0 }
+        ];
+        renderProcessTable();
+        runScheduling();
+    }
+    
+    function addNewProcess() { 
+        let newId = `P${processes.length+1}`;
+        processes.push({ id: newId, arrival: 0, burst: 3, priority: 2, queue: 0 }); 
+        renderProcessTable(); 
+        runScheduling(); 
+    }
+
+    // Event Listeners
+    document.getElementById("simulateBtn").addEventListener("click", () => runScheduling());
+    document.getElementById("addProcessBtn").addEventListener("click", addNewProcess);
+    document.getElementById("resetDefaultBtn").addEventListener("click", resetToDefault);
+    document.querySelectorAll("[data-alg]").forEach(btn => btn.addEventListener("click", (e) => setActiveAlgorithm(btn.dataset.alg)));
+    document.getElementById("quantumInput").addEventListener("change", () => { if(currentAlgorithm === "rr") runScheduling(); });
+    
+    // Initialize
+    renderProcessTable();
+    runScheduling();
+</script>
+</body>
+</html>
